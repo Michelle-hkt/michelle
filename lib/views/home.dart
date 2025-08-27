@@ -13,6 +13,7 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   Categories selectedCategorie = categories[0];
+  List<DrinkList> favorites = [];
 
   Widget menu(Categories categorie) {
     return InkWell(
@@ -46,31 +47,63 @@ class _HomeState extends State<Home> {
     );
   }
 
+  void favoriteAction(DrinkList drink) {
+    favorites.contains(drink) ? favorites.remove(drink) : favorites.add(drink);
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          favorites.contains(drink)
+              ? '${drink.title} bien ajouté aux favories'
+              : '${drink.title} a été retiré des favories',
+        ),
+        backgroundColor: favorites.contains(drink) ? Colors.green : Colors.red,
+        duration: Duration(seconds: 2),
+        action: SnackBarAction(
+          label: 'ok',
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+          },
+        ),
+      ),
+    );
+  }
+
   Widget listContainer(DrinkList drink) {
-    return InkWell(
-      child: Stack(
-        children: [
-          // le container blanc
-          Container(
+    return Stack(
+      children: [
+        // le container blanc
+        InkWell(
+          child: Container(
             padding: EdgeInsets.only(left: 20),
             child: ClipPath(
               clipper: cardClipper(),
               child: Container(height: 225, width: 185, color: Colors.white),
             ),
           ),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => DrinkDetails(drink: drink),
+              ),
+            );
+          },
+        ),
 
-          // le jus
-          Positioned(
-            top: -10,
-            left: -15,
-            //child: Image.asset(drink.img, height: 175, width: 200),
-            child: Image.asset(drink.img, height: 175, width: 200),
-          ),
+        // le jus
+        Positioned(
+          top: -10,
+          left: -15,
+          //child: Image.asset(drink.img, height: 175, width: 200),
+          child: Image.asset(drink.img, height: 175, width: 200),
+        ),
 
-          // l'icone de favorie
-          Positioned(
-            top: 55,
-            right: 10,
+        // l'icone de favorie
+        Positioned(
+          top: 55,
+          right: 20,
+          child: InkWell(
             child: Container(
               width: 35,
               height: 35,
@@ -86,34 +119,37 @@ class _HomeState extends State<Home> {
                   ),
                 ],
               ),
-              child: Icon(Icons.favorite_border, size: 27),
+              child: Icon(
+                favorites.contains(drink)
+                    ? Icons.favorite
+                    : Icons.favorite_border,
+                size: 27,
+                color: favorites.contains(drink) ? Colors.red : Colors.black,
+              ),
             ),
+            onTap: () {
+              favoriteAction(drink);
+            },
           ),
+        ),
 
-          // les text
-          Positioned(
-            bottom: 0,
-            left: 40,
-            child: SizedBox(
-              width: 110,
-              child: Text(
-                "${drink.title} \$${drink.price}",
-                style: TextStyle(
-                  color: const Color(0xFFC36657),
-                  fontSize: 17.5,
-                  fontWeight: FontWeight.bold,
-                ),
+        // les text
+        Positioned(
+          bottom: 0,
+          left: 40,
+          child: SizedBox(
+            width: 110,
+            child: Text(
+              "${drink.title} \$${drink.price}",
+              style: TextStyle(
+                color: const Color(0xFFC36657),
+                fontSize: 17.5,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
-        ],
-      ),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => DrinkDetails(drink: drink)),
-        );
-      },
+        ),
+      ],
     );
   }
 
@@ -128,26 +164,23 @@ class _HomeState extends State<Home> {
           style: TextStyle(fontSize: 30, color: Colors.white),
         ),
         actions: [
-          InkWell(
-            child: Container(
-              margin: EdgeInsets.only(right: 20),
-              width: 40,
-              height: 35,
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => DrinkDetails(drink: drinks[0]),
+                ),
+              );
+            },
+            icon: Container(
+              padding: EdgeInsets.all(5),
               decoration: BoxDecoration(
-                color: const Color(0xFFA64C3E),
+                color: const Color(0xFFC36657),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Center(
-                child: Icon(Icons.chevron_right, size: 37, color: Colors.white),
-              ),
+              child: Icon(Icons.chevron_right, size: 30, color: Colors.white),
             ),
-            onTap: () {
-              //Get.to(() => DrinkDetails());
-              /* Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => DrinkDetails()),
-              ); */
-            },
           ),
         ],
       ),
@@ -186,7 +219,7 @@ class _HomeState extends State<Home> {
               ],
             ),
 
-            SizedBox(height: 30),
+            SizedBox(height: 10),
             // menu & list
             Row(
               //mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -211,12 +244,18 @@ class _HomeState extends State<Home> {
                 // list
                 Expanded(
                   child: SizedBox(
-                    height: 520,
+                    height: 510,
                     child: ListView(
                       padding: EdgeInsets.only(left: 55, right: 0),
-                      children: drinks.map((drink) {
-                        return listContainer(drink);
-                      }).toList(),
+                      children: drinks
+                          .where(
+                            (drink) =>
+                                drink.categories.contains(selectedCategorie),
+                          )
+                          .map((drink) {
+                            return listContainer(drink);
+                          })
+                          .toList(),
                     ),
                   ),
                 ),
